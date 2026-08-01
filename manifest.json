@@ -1,0 +1,70 @@
+{
+  "manifest_version": 3,
+  "name": "Video 2x for X, Bilibili & YouTube",
+  "version": "1.3.0",
+  "description": "Starts videos at 2x speed on X, Bilibili, and YouTube, with a 720p HLS preference on X.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "js": [
+        "src/x-quality-core.js",
+        "src/x-quality-main.js"
+      ],
+      "matches": [
+        "https://x.com/*",
+        "https://mobile.x.com/*",
+        "https://twitter.com/*",
+        "https://mobile.twitter.com/*"
+      ],
+      "exclude_matches": [
+        "https://x.com/i/cards-frame/*",
+        "https://*.x.com/i/cards-frame/*",
+        "https://twitter.com/i/cards-frame/*",
+        "https://*.twitter.com/i/cards-frame/*"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "js": [
+        "src/youtube-speed-main.js"
+      ],
+      "matches": [
+        "https://youtube.com/*",
+        "https://www.youtube.com/*",
+        "https://m.youtube.com/*"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true
+    },
+    {
+      "js": [
+        "src/default-speed.js"
+      ],
+      "matches": [
+        "https://x.com/*",
+        "https://mobile.x.com/*",
+        "https://twitter.com/*",
+        "https://mobile.twitter.com/*",
+        "https://www.bilibili.com/*",
+        "https://m.bilibili.com/*",
+        "https://player.bilibili.com/*"
+      ],
+      "exclude_matches": [
+        "https://x.com/i/cards-frame/*",
+        "https://*.x.com/i/cards-frame/*",
+        "https://twitter.com/i/cards-frame/*",
+        "https://*.twitter.com/i/cards-frame/*"
+      ],
+      "run_at": "document_start",
+      "world": "ISOLATED",
+      "all_frames": true
+    }
+  ]
+}
