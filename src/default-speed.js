@@ -19,16 +19,12 @@
   }
 
   function trackVideo(video) {
-    if (!(video instanceof HTMLVideoElement)) {
-      return;
-    }
-
-    setDefaultPlaybackRate(video);
-    if (trackedVideos.has(video)) {
+    if (!(video instanceof HTMLVideoElement) || trackedVideos.has(video)) {
       return;
     }
 
     trackedVideos.add(video);
+    setDefaultPlaybackRate(video);
     const newMediaEvents = ["loadstart", "loadedmetadata", "loadeddata", "emptied"];
     for (const eventName of newMediaEvents) {
       video.addEventListener(eventName, () => setDefaultPlaybackRate(video));

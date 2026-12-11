@@ -1,10 +1,11 @@
-# Video 2x for X, Bilibili & YouTube
+# Video 2x for X, Bilibili, YouTube & Weibo
 
 [![Tests](https://github.com/lmtontheroad-pig/video-2x-default-extension/actions/workflows/test.yml/badge.svg)](https://github.com/lmtontheroad-pig/video-2x-default-extension/actions/workflows/test.yml)
 
 一个无需编译的 Chrome Manifest V3 扩展：
 
-- 在 X（原 Twitter）、哔哩哔哩和 YouTube 上，让现有及动态加载的新视频默认以 `2x` 开始播放；随后允许手动切换到任意速度。
+- 在 X（原 Twitter）、哔哩哔哩、YouTube 和微博上，新视频默认以 `2x` 开始播放，随后可以手动调速。
+- 微博优先选择 2K（1440P），其次是 1080P，再往下选择可用的最高档。4K 仍可手动选择。
 - 仅在 X 上拦截 `video.twimg.com` 的 HLS 主播放列表，保留全部清晰度选项并让自动模式最高优先到 720P。
 - 不添加播放器界面，不收集或上传浏览数据，不加载远程代码。
 
@@ -14,13 +15,17 @@
 2. 开启右上角的“开发者模式”。
 3. 选择“加载已解压的扩展程序”。
 4. 选择解压或克隆后的项目根目录。
-5. 重新加载已经打开的 X、哔哩哔哩和 YouTube 页面。
+5. 重新加载已经打开的 X、哔哩哔哩、YouTube 和微博页面。
 
 安装或更新后必须重新加载已经打开的目标页面。X 的网络拦截器还必须在播放器请求 HLS 主播放列表之前安装。
 
 ## 工作方式
 
-`src/default-speed.js` 在 Chrome 的隔离环境中运行，并匹配 X 和哔哩哔哩的桌面及移动网页。它用 `WeakSet` 跟踪视频元素，在首次发现视频或元素真正加载新媒体资源时，把 `defaultPlaybackRate` 和 `playbackRate` 设为 `2`。它不监听 `ratechange`，也不会在暂停、继续播放时强制恢复，因此同一个视频上手动选择的 `1x`、`1.5x` 等速度会被保留。`MutationObserver` 只处理新增节点，不使用高频全页轮询；匹配的播放器 iframe 也会独立处理。
+`src/default-speed.js` 在 X、哔哩哔哩和微博的隔离环境中运行。首次发现视频和媒体加载时，脚本将 `defaultPlaybackRate` 和 `playbackRate` 设为 `2`。`MutationObserver` 跟踪新增节点，`WeakSet` 避免同一个播放器移回页面时重复设置倍速。手动调速、暂停和继续播放都不会触发重设。
+
+微博支持 `weibo.com`、`www.weibo.com`、`video.weibo.com` 和 `m.weibo.cn` 的 HTTPS 页面，包括信息流和 `/tv/show/` 视频详情页。通过 `t.cn` 打开时，扩展在跳转到上述微博页面后生效。
+
+`src/weibo-quality.js` 在播放开始后读取微博的原生画质菜单，优先选择 2K（1440P），其次为 1080P，再选更低档。同档优先高帧率。脚本跳过 4K、未标分辨率的原画以及标明锁定、付费或禁用的选项。没有合适的档位时沿用播放器设置。用户仍可手动切换画质。
 
 `src/youtube-speed-main.js` 仅在 YouTube 的页面主执行环境运行。它在每个新视频上调用 YouTube 播放器自身的 `setPlaybackRate(2)`，让实际速度和播放器菜单的选中状态保持一致；成功设置一次后停止干预，用户可直接选择“正常”或其他速度。
 
@@ -40,7 +45,7 @@ npm test
 
 ## 手动验证
 
-### 两倍速（X、哔哩哔哩、YouTube）
+### 两倍速（X、哔哩哔哩、YouTube、微博）
 
 1. 在任一目标网站打开并播放一个视频。
 2. 在开发者工具控制台执行：
@@ -57,9 +62,13 @@ npm test
    ```
 
 4. 连续滚动或站内切换到另一个新视频，确认新播放器重新默认采用两倍速。
-5. 在 X 帖子详情/弹出播放器、哔哩哔哩视频页以及 YouTube 普通视频/Shorts 中分别检查。
+5. 在 X 帖子详情/弹出播放器、哔哩哔哩视频页、YouTube 普通视频/Shorts 和微博信息流/视频详情页中分别检查。
 
-### 最高画质
+### 微博画质偏好
+
+在微博信息流或视频详情页查看原生菜单。有 4K、2K、1080P 时应选 2K，只有 4K、1080P、720P 时应选 1080P。手动切换画质后，暂停再继续播放应保留手动选择。
+
+### X 画质偏好
 
 1. 打开开发者工具的“网络”面板并筛选 `m3u8`。
 2. 播放一个具有多个清晰度的视频。
@@ -75,10 +84,11 @@ npm test
 
 ## 文件说明
 
-- `manifest.json`：X、哔哩哔哩、YouTube 的域名、执行时机、执行环境与图标声明；不申请额外权限。
+- `manifest.json` 指定四个网站的域名、执行时机、执行环境和图标。
 - `src/x-quality-core.js`：可在浏览器和 Node.js 中使用的纯 HLS 解析/选择逻辑。
 - `src/x-quality-main.js`：页面主环境中的 XHR 与 fetch 一次性拦截器。
-- `src/default-speed.js`：X/B站新视频默认两倍速与动态视频节点跟踪，并尊重当前视频的手动变速。
+- `src/default-speed.js` 为 X、B站和微博的新视频设置默认两倍速，并跟踪动态添加的视频。
+- `src/weibo-quality.js` 仅在微博播放器中按 2K、1080P、更低档的顺序选择画质。
 - `src/youtube-speed-main.js`：通过 YouTube 播放器接口同步默认速度和原生菜单状态。
 - `tests/x-quality-core.test.cjs`：HLS 画质逻辑的 Node.js 内置测试。
 - `tests/default-speed.test.cjs`：默认倍速与手动变速行为的 Node.js 内置测试。
@@ -87,7 +97,8 @@ npm test
 
 ## 已知限制
 
-- 最高画质控制仍只适用于 X 上由 `video.twimg.com` 返回的多变体 HLS 主播放列表，不修改哔哩哔哩或 YouTube 的清晰度与自适应流逻辑。单一 MP4、单变体 HLS 或其他协议无法制造不存在的清晰度。
+- 微博播放器没有可识别的清晰度选项时，沿用微博自身的画质设置。扩展不会请求额外的视频地址。
+- X 的画质偏好仅适用于 `video.twimg.com` 返回的多变体 HLS 主播放列表。哔哩哔哩和 YouTube 由各自的播放器控制画质。
 - 哔哩哔哩直播和 YouTube Music 不在默认匹配范围内，避免把直播追帧或音乐播放意外加速。
 - 扩展通过调整 HLS 带宽提示让自动模式最高优先到 720P，并保留 1080P 等原生手动清晰度选项；实际解码尺寸仍可能受源文件、CDN、浏览器媒体能力或 X 后续播放器逻辑影响。
 - X 若更换视频域名、协议、请求方式或主播放列表结构，画质拦截可能失效；此时扩展会回退到原响应，优先保证视频继续播放。

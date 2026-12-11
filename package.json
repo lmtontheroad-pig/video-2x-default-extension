@@ -1,10 +1,10 @@
 {
   "name": "video-2x-default-extension",
-  "version": "1.3.0",
+  "version": "1.5.1",
   "private": true,
-  "description": "A zero-build Chrome extension for default 2x playback on X, Bilibili, and YouTube, with a 720p preference on X.",
+  "description": "Default 2x playback on X, Bilibili, YouTube, and Weibo, with 720p preferred on X and 2K or 1080p on Weibo.",
   "scripts": {
-    "check": "node --check src/default-speed.js && node --check src/x-quality-core.js && node --check src/x-quality-main.js && node --check src/youtube-speed-main.js",
+    "check": "node --check src/default-speed.js && node --check src/weibo-quality.js && node --check src/x-quality-core.js && node --check src/x-quality-main.js && node --check src/youtube-speed-main.js",
     "test": "node --test tests/x-quality-core.test.cjs tests/default-speed.test.cjs tests/youtube-speed-main.test.cjs"
   },
   "engines": {
